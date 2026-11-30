@@ -1,0 +1,1922 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>如何看懂電影？從影像到電影語言 — 電影分析入門教學簡報</title>
+<style>
+  :root {
+    --bg-primary: #0b0d12;
+    --bg-secondary: #131722;
+    --bg-card: #181d2b;
+    --bg-card-hover: #1f2638;
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --border-accent: rgba(212, 168, 83, 0.35);
+    --text-primary: #f2f4f8;
+    --text-secondary: #a0a8b8;
+    --text-muted: #687387;
+    --accent-gold: #d4a853;
+    --accent-gold-dim: rgba(212, 168, 83, 0.14);
+    --accent-cyan: #58b4d1;
+    --accent-cyan-dim: rgba(88, 180, 209, 0.14);
+    --accent-coral: #e06d53;
+    --accent-coral-dim: rgba(224, 109, 83, 0.14);
+    --accent-emerald: #52b788;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    --font-serif: "Noto Serif TC", "Songti TC", "PMingLiU", Georgia, serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --transition-speed: 0.45s;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Film Grain Subtle Overlay */
+  .film-grain {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 999;
+    opacity: 0.03;
+    background-image: radial-gradient(rgba(255,255,255,0.4) 1px, transparent 0);
+    background-size: 24px 24px;
+  }
+
+  /* Top Navigation & Progress Bar */
+  .top-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 54px;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(to bottom, rgba(11, 13, 18, 0.95), rgba(11, 13, 18, 0));
+    z-index: 100;
+  }
+
+  .brand-tag {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+
+  .brand-tag:hover {
+    color: var(--accent-gold);
+  }
+
+  .rec-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--accent-coral);
+    box-shadow: 0 0 8px var(--accent-coral);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+
+  .top-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .icon-btn {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+  }
+
+  .icon-btn:hover {
+    border-color: var(--accent-gold);
+    color: var(--text-primary);
+    background: var(--bg-card-hover);
+  }
+
+  .progress-track {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: rgba(255, 255, 255, 0.06);
+    z-index: 101;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 9.09%;
+    background: linear-gradient(90deg, var(--accent-gold), var(--accent-cyan));
+    transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Main Deck Viewport */
+  .deck-viewport {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 28px 72px;
+  }
+
+  .slide {
+    position: absolute;
+    width: 100%;
+    max-width: 1180px;
+    height: calc(100% - 132px);
+    max-height: 720px;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(18px) scale(0.985);
+    transition: opacity var(--transition-speed) ease, transform var(--transition-speed) cubic-bezier(0.22, 1, 0.36, 1), visibility var(--transition-speed);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-subtle) transparent;
+    padding: 12px 8px;
+  }
+
+  .slide.active {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scale(1);
+    z-index: 10;
+  }
+
+  /* Slide Header Typography */
+  .slide-kicker {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent-gold);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .slide-kicker::after {
+    content: "";
+    display: inline-block;
+    width: 32px;
+    height: 1px;
+    background: var(--accent-gold);
+    opacity: 0.5;
+  }
+
+  .slide-title {
+    font-family: var(--font-serif);
+    font-size: clamp(1.65rem, 3vw, 2.45rem);
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--text-primary);
+    margin-bottom: 22px;
+    letter-spacing: 0.02em;
+  }
+
+  /* Layout Grids */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1.08fr 0.92fr;
+    gap: 32px;
+    align-items: center;
+  }
+
+  .two-col-equal {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    align-items: stretch;
+  }
+
+  /* Reusable Cards & Takeaways */
+  .info-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .info-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-left: 3px solid var(--accent-gold);
+    border-radius: 10px;
+    padding: 15px 18px;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+
+  .info-card:hover {
+    border-color: var(--border-accent);
+    transform: translateX(3px);
+  }
+
+  .info-card.cyan { border-left-color: var(--accent-cyan); }
+  .info-card.coral { border-left-color: var(--accent-coral); }
+  .info-card.emerald { border-left-color: var(--accent-emerald); }
+
+  .info-card h3 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .info-card p {
+    font-size: 0.92rem;
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+
+  .case-badge {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    background: var(--accent-gold-dim);
+    color: var(--accent-gold);
+    border: 1px solid rgba(212, 168, 83, 0.25);
+  }
+
+  .teaching-focus {
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background: rgba(88, 180, 209, 0.07);
+    border: 1px dashed rgba(88, 180, 209, 0.35);
+    font-size: 0.88rem;
+    color: #c6e6f0;
+    line-height: 1.55;
+  }
+
+  .teaching-focus strong {
+    color: var(--accent-cyan);
+  }
+
+  /* Visual Box Container */
+  .visual-stage {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    min-height: 330px;
+    box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.45);
+  }
+
+  .visual-caption {
+    margin-top: 14px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    text-align: center;
+    letter-spacing: 0.04em;
+  }
+
+  /* ================= SLIDE 1: COVER ================= */
+  .cover-layout {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .aperture-graphic {
+    position: relative;
+    width: 150px;
+    height: 150px;
+    margin-bottom: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .lens-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1.5px solid var(--accent-gold);
+  }
+
+  .lens-ring.r1 { width: 150px; height: 150px; opacity: 0.25; border-style: dashed; animation: spinSlow 28s linear infinite; }
+  .lens-ring.r2 { width: 116px; height: 116px; opacity: 0.55; border-color: var(--accent-cyan); }
+  .lens-ring.r3 { width: 78px; height: 78px; opacity: 0.85; background: radial-gradient(circle, rgba(212,168,83,0.22), transparent 70%); }
+  .lens-core {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--accent-gold);
+    box-shadow: 0 0 25px var(--accent-gold);
+  }
+
+  .film-strip-deco {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+
+  .film-frame-dot {
+    width: 22px;
+    height: 14px;
+    border: 1.5px solid rgba(255,255,255,0.25);
+    border-radius: 2px;
+    position: relative;
+  }
+
+  .film-frame-dot.lit {
+    border-color: var(--accent-gold);
+    background: var(--accent-gold-dim);
+  }
+
+  @keyframes spinSlow {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .cover-title {
+    font-family: var(--font-serif);
+    font-size: clamp(2.1rem, 4.4vw, 3.4rem);
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 14px;
+    background: linear-gradient(135deg, #ffffff 30%, #d4a853 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .cover-subtitle {
+    font-size: clamp(1.05rem, 1.8vw, 1.3rem);
+    color: var(--accent-cyan);
+    font-weight: 500;
+    margin-bottom: 18px;
+    letter-spacing: 0.06em;
+  }
+
+  .cover-lead {
+    max-width: 640px;
+    font-size: 1rem;
+    color: var(--text-secondary);
+    line-height: 1.7;
+    margin-bottom: 28px;
+  }
+
+  .start-btn {
+    background: linear-gradient(135deg, var(--accent-gold), #b88b35);
+    color: #0b0d12;
+    border: none;
+    padding: 13px 30px;
+    font-size: 1rem;
+    font-weight: 700;
+    border-radius: 999px;
+    cursor: pointer;
+    letter-spacing: 0.06em;
+    box-shadow: 0 8px 25px rgba(212, 168, 83, 0.3);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .start-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px rgba(212, 168, 83, 0.45);
+  }
+
+  /* ================= SLIDE 2: COMPARE VISUAL ================= */
+  .compare-diagram {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .mode-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .mode-box.active-mode {
+    border-color: var(--accent-gold);
+    background: linear-gradient(135deg, rgba(212,168,83,0.1), var(--bg-card));
+  }
+
+  .mode-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.04);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+  }
+
+  .shift-arrow {
+    text-align: center;
+    color: var(--accent-gold);
+    font-size: 0.85rem;
+    font-family: var(--font-mono);
+    letter-spacing: 0.1em;
+  }
+
+  /* ================= SLIDE 3: VENN DIAGRAM ================= */
+  .venn-container {
+    position: relative;
+    width: 310px;
+    height: 290px;
+  }
+
+  .venn-circle {
+    position: absolute;
+    width: 168px;
+    height: 168px;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-weight: 600;
+    font-size: 0.9rem;
+    mix-blend-mode: screen;
+    border: 1.5px solid rgba(255,255,255,0.3);
+    padding: 12px;
+  }
+
+  .venn-v {
+    top: 8px;
+    left: 71px;
+    background: rgba(212, 168, 83, 0.24);
+    border-color: var(--accent-gold);
+    color: #f8dfa5;
+    justify-content: flex-start;
+    padding-top: 28px;
+  }
+
+  .venn-s {
+    bottom: 14px;
+    left: 16px;
+    background: rgba(88, 180, 209, 0.24);
+    border-color: var(--accent-cyan);
+    color: #b5e6f5;
+    justify-content: flex-end;
+    padding-bottom: 28px;
+    padding-right: 26px;
+  }
+
+  .venn-n {
+    bottom: 14px;
+    right: 16px;
+    background: rgba(224, 109, 83, 0.24);
+    border-color: var(--accent-coral);
+    color: #f7c3b7;
+    justify-content: flex-end;
+    padding-bottom: 28px;
+    padding-left: 26px;
+  }
+
+  .venn-center {
+    position: absolute;
+    top: 52%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: #0b0d12;
+    border: 1.5px solid #ffffff;
+    color: #ffffff;
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: 0 0 20px rgba(255,255,255,0.25);
+    z-index: 5;
+  }
+
+  /* ================= SLIDE 4: CINEMATOGRAPHY ================= */
+  .shot-scale-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .shot-frame {
+    aspect-ratio: 16 / 10;
+    background: #090b10;
+    border: 1.5px solid var(--border-subtle);
+    border-radius: 6px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  .shot-frame span.tag {
+    position: absolute;
+    top: 4px;
+    left: 5px;
+    font-size: 0.68rem;
+    color: var(--accent-gold);
+    font-family: var(--font-mono);
+  }
+
+  /* Silhouettes for Shot Sizes */
+  .fig-ls { width: 10px; height: 26px; background: var(--accent-cyan); border-radius: 4px 4px 0 0; margin-bottom: 4px; position: relative; }
+  .fig-ls::before { content:""; position:absolute; top:-7px; left:2px; width:6px; height:6px; border-radius:50%; background: var(--accent-cyan); }
+
+  .fig-ms { width: 22px; height: 32px; background: var(--accent-cyan); border-radius: 8px 8px 0 0; position: relative; }
+  .fig-ms::before { content:""; position:absolute; top:-12px; left:5px; width:12px; height:12px; border-radius:50%; background: var(--accent-cyan); }
+
+  .fig-mcu { width: 42px; height: 24px; background: var(--accent-cyan); border-radius: 16px 16px 0 0; position: relative; }
+  .fig-mcu::before { content:""; position:absolute; top:-22px; left:10px; width:22px; height:22px; border-radius:50%; background: var(--accent-cyan); }
+
+  .fig-cu { width: 38px; height: 44px; background: var(--accent-gold); border-radius: 50%; margin-bottom: 6px; box-shadow: -8px 0 12px rgba(0,0,0,0.85) inset; }
+
+  .lighting-bar {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .light-card {
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border-subtle);
+    font-size: 0.8rem;
+  }
+
+  .light-high {
+    background: linear-gradient(135deg, #2b354a, #1b2230);
+    color: #e8eef7;
+  }
+
+  .light-low {
+    background: linear-gradient(135deg, #171512, #07080a);
+    border-color: rgba(212, 168, 83, 0.35);
+    color: #d4a853;
+  }
+
+  /* ================= SLIDE 5: MISE-EN-SCENE ================= */
+  .mise-frame {
+    width: 100%;
+    max-width: 380px;
+    aspect-ratio: 16 / 10;
+    background: linear-gradient(180deg, #261d2c 0%, #17131c 100%);
+    border: 2px solid var(--accent-gold);
+    border-radius: 8px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .grid-line-v1, .grid-line-v2 {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 1px;
+    background: rgba(255,255,255,0.16);
+  }
+  .grid-line-v1 { left: 33.33%; }
+  .grid-line-v2 { left: 66.66%; }
+
+  .grid-line-h1, .grid-line-h2 {
+    position: absolute;
+    left: 0; right: 0;
+    height: 1px;
+    background: rgba(255,255,255,0.16);
+  }
+  .grid-line-h1 { top: 33.33%; }
+  .grid-line-h2 { top: 66.66%; }
+
+  .center-axis {
+    position: absolute;
+    top: 0; bottom: 0;
+    left: 50%;
+    border-left: 1px dashed var(--accent-gold);
+    opacity: 0.65;
+  }
+
+  .mise-prop {
+    position: absolute;
+    top: 16%;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 3px 8px;
+    background: rgba(212,168,83,0.2);
+    border: 1px solid var(--accent-gold);
+    border-radius: 4px;
+    font-size: 0.7rem;
+    color: var(--accent-gold);
+  }
+
+  .mise-actor {
+    position: absolute;
+    bottom: 14%;
+    width: 34px;
+    height: 54px;
+    border-radius: 14px 14px 4px 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  .actor-a { left: 26%; background: var(--accent-cyan); color: #091016; }
+  .actor-b { right: 26%; background: var(--accent-coral); color: #160a08; }
+
+  .distance-line {
+    position: absolute;
+    bottom: 26%;
+    left: 36%;
+    right: 36%;
+    border-top: 1.5px dotted #ffffff;
+    text-align: center;
+    font-size: 0.68rem;
+    color: #ffffff;
+    padding-top: 3px;
+  }
+
+  /* ================= SLIDE 6: EDITING & MONTAGE ================= */
+  .axis-diagram {
+    width: 100%;
+    max-width: 380px;
+    height: 155px;
+    background: #0d111a;
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    position: relative;
+    margin-bottom: 16px;
+  }
+
+  .axis-line {
+    position: absolute;
+    top: 52%;
+    left: 14%;
+    right: 14%;
+    border-top: 2px dashed var(--accent-coral);
+  }
+
+  .axis-label {
+    position: absolute;
+    top: 38%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.72rem;
+    color: var(--accent-coral);
+    background: #0d111a;
+    padding: 0 6px;
+  }
+
+  .char-dot {
+    position: absolute;
+    top: 52%;
+    transform: translateY(-50%);
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  .char-1 { left: 16%; background: var(--accent-cyan); color: #000; }
+  .char-2 { right: 16%; background: var(--accent-gold); color: #000; }
+
+  .cam-safe {
+    position: absolute;
+    bottom: 12px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: rgba(82, 183, 136, 0.2);
+    border: 1px solid var(--accent-emerald);
+    color: var(--accent-emerald);
+    font-size: 0.7rem;
+  }
+
+  .kuleshov-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .k-box {
+    flex: 1;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 10px 8px;
+    text-align: center;
+    font-size: 0.78rem;
+  }
+
+  .k-box.result {
+    border-color: var(--accent-gold);
+    background: var(--accent-gold-dim);
+    color: var(--accent-gold);
+    font-weight: 600;
+  }
+
+  /* ================= SLIDE 7: SOUND TIMELINE ================= */
+  .timeline-stack {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .track-row {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 7px;
+    padding: 9px 12px;
+  }
+
+  .track-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    margin-bottom: 6px;
+    color: var(--text-secondary);
+  }
+
+  .track-bar {
+    height: 16px;
+    border-radius: 4px;
+    display: flex;
+    overflow: hidden;
+    gap: 4px;
+  }
+
+  .seg {
+    height: 100%;
+    border-radius: 3px;
+    font-size: 0.65rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #0b0d12;
+    font-weight: 700;
+  }
+
+  /* ================= SLIDE 8: NARRATIVE FLOW ================= */
+  .story-plot-box {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .seq-row {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 9px;
+    padding: 12px 14px;
+  }
+
+  .seq-title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .nodes {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .node {
+    flex: 1;
+    padding: 8px 4px;
+    border-radius: 6px;
+    text-align: center;
+    font-size: 0.78rem;
+    font-weight: 700;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .node.flashback {
+    background: var(--accent-coral-dim);
+    border-color: var(--accent-coral);
+    color: #ff9c87;
+  }
+
+  .node.linear {
+    background: var(--accent-cyan-dim);
+    border-color: var(--accent-cyan);
+    color: #9be2f7;
+  }
+
+  /* ================= SLIDE 9: SYNTHESIS HUB ================= */
+  .hub-grid {
+    width: 100%;
+    max-width: 390px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    position: relative;
+  }
+
+  .hub-node {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 14px 12px;
+    text-align: center;
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  .hub-node span {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    font-weight: 400;
+    margin-top: 4px;
+  }
+
+  .hub-core-banner {
+    grid-column: 1 / -1;
+    background: linear-gradient(135deg, rgba(212,168,83,0.22), rgba(88,180,209,0.22));
+    border: 1.5px solid var(--accent-gold);
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+    font-weight: 700;
+    color: #ffffff;
+    font-size: 0.95rem;
+  }
+
+  /* ================= SLIDE 10: INTERACTIVE CHECKLIST ================= */
+  .checklist-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 12px;
+  }
+
+  .check-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+  }
+
+  .check-item:hover {
+    border-color: var(--accent-gold);
+    background: var(--bg-card-hover);
+  }
+
+  .check-item.checked {
+    border-color: var(--accent-emerald);
+    background: rgba(82, 183, 136, 0.1);
+  }
+
+  .checkbox-box {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 2px solid var(--accent-gold);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+    font-size: 0.85rem;
+    color: transparent;
+    transition: all 0.2s;
+  }
+
+  .check-item.checked .checkbox-box {
+    background: var(--accent-emerald);
+    border-color: var(--accent-emerald);
+    color: #0b0d12;
+    font-weight: 900;
+  }
+
+  .check-content h4 {
+    font-size: 0.95rem;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .check-content p {
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  .practice-status-bar {
+    margin-top: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg-secondary);
+    padding: 10px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border-subtle);
+    font-size: 0.85rem;
+  }
+
+  /* ================= SLIDE 11: OUTRO & REFERENCES ================= */
+  .beam-visual {
+    width: 100%;
+    height: 160px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding-left: 24px;
+    overflow: hidden;
+  }
+
+  .projector-box {
+    width: 46px;
+    height: 36px;
+    background: var(--accent-gold);
+    border-radius: 6px;
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #0b0d12;
+    font-weight: 800;
+    font-size: 0.72rem;
+    box-shadow: 0 0 20px rgba(212,168,83,0.5);
+  }
+
+  .light-cone {
+    position: absolute;
+    left: 66px;
+    width: 0;
+    height: 0;
+    border-top: 75px solid transparent;
+    border-bottom: 75px solid transparent;
+    border-right: 320px solid rgba(212, 168, 83, 0.14);
+    z-index: 1;
+  }
+
+  .cone-words {
+    position: relative;
+    z-index: 2;
+    margin-left: 44px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.85rem;
+    color: #f4dfae;
+  }
+
+  .ref-panel {
+    margin-top: 16px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 14px 18px;
+  }
+
+  .ref-panel h4 {
+    font-size: 0.85rem;
+    color: var(--accent-gold);
+    margin-bottom: 8px;
+    letter-spacing: 0.05em;
+  }
+
+  .ref-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .ref-tag {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    padding: 4px 10px;
+    border-radius: 5px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+  }
+
+  /* Bottom Navigation Controls */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 62px;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(to top, rgba(11, 13, 18, 0.96), rgba(11, 13, 18, 0));
+    z-index: 100;
+  }
+
+  .nav-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .nav-btn {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+  }
+
+  .nav-btn:hover:not(:disabled) {
+    border-color: var(--accent-gold);
+    background: var(--bg-card-hover);
+  }
+
+  .nav-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .page-indicator {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    background: var(--bg-card);
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border-subtle);
+  }
+
+  .page-indicator span {
+    color: var(--accent-gold);
+    font-weight: 700;
+  }
+
+  /* Slide Directory Drawer Modal */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 7, 10, 0.82);
+    backdrop-filter: blur(6px);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .drawer-backdrop.open {
+    display: flex;
+  }
+
+  .drawer-modal {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-accent);
+    border-radius: 14px;
+    width: 100%;
+    max-width: 680px;
+    max-height: 82vh;
+    overflow-y: auto;
+    padding: 24px;
+  }
+
+  .drawer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .toc-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 10px;
+  }
+
+  .toc-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 10px 14px;
+    text-align: left;
+    color: var(--text-primary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.86rem;
+    transition: all 0.2s;
+  }
+
+  .toc-item:hover, .toc-item.current {
+    border-color: var(--accent-gold);
+    background: var(--accent-gold-dim);
+  }
+
+  .toc-num {
+    font-family: var(--font-mono);
+    color: var(--accent-gold);
+    font-weight: 700;
+  }
+
+  /* Responsive Adjustments */
+  @media (max-width: 880px) {
+    .two-col, .two-col-equal {
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    .slide {
+      justify-content: flex-start;
+      padding-top: 8px;
+    }
+    .visual-stage {
+      min-height: 240px;
+      padding: 16px;
+    }
+    .shot-scale-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .hint-desktop {
+      display: none;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="film-grain"></div>
+<div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+<!-- Top Bar -->
+<header class="top-bar">
+  <div class="brand-tag" onclick="goToSlide(0)" title="回到封面">
+    <span class="rec-dot"></span>
+    <span>FILM LANGUAGE 101</span>
+  </div>
+  <div class="top-controls">
+    <button class="icon-btn" onclick="toggleToc(true)">☰ 章節目錄</button>
+  </div>
+</header>
+
+<!-- Main Slide Deck -->
+<main class="deck-viewport" id="deckViewport">
+
+  <!-- SLIDE 1: 封面 -->
+  <section class="slide active" data-title="封面：如何看懂電影？">
+    <div class="cover-layout">
+      <div class="aperture-graphic" aria-hidden="true">
+        <div class="lens-ring r1"></div>
+        <div class="lens-ring r2"></div>
+        <div class="lens-ring r3"></div>
+        <div class="lens-core"></div>
+      </div>
+
+      <div class="film-strip-deco" aria-hidden="true">
+        <div class="film-frame-dot"></div>
+        <div class="film-frame-dot lit"></div>
+        <div class="film-frame-dot lit"></div>
+        <div class="film-frame-dot lit"></div>
+        <div class="film-frame-dot"></div>
+      </div>
+
+      <h1 class="cover-title">如何看懂電影？<br>從影像到電影語言</h1>
+      <p class="cover-subtitle">給初學者的電影美學與分析入門指南</p>
+      <p class="cover-lead">
+        電影不只是記錄事件，更是一種透過視覺與聽覺傳達意義的語言。<br>
+        開啟從單純「看故事」邁向主動「看懂電影」的觀察視野。
+      </p>
+      <button class="start-btn" onclick="nextSlide()">開始課程 →</button>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: 導入 -->
+  <section class="slide" data-title="導入：觀看電影與分析電影有什麼不同？">
+    <div class="slide-kicker">01 / VIEWING VS. ANALYSIS</div>
+    <h2 class="slide-title">觀看電影與分析電影有什麼不同？</h2>
+    <div class="two-col">
+      <div>
+        <div class="info-list">
+          <div class="info-card">
+            <h3>一般觀看（Passive Viewing）</h3>
+            <p>被動感受劇情起伏、情感投射與感官刺激，注意力集中在情節的發展結果。</p>
+          </div>
+          <div class="info-card cyan">
+            <h3>電影分析（Active Analysis）</h3>
+            <p>主動觀察與探究電影如何透過<strong>攝影機、場面、聲音與剪輯</strong>來引導觀眾觀看、感受與理解。</p>
+          </div>
+          <div class="info-card coral">
+            <h3>核心思維轉變</h3>
+            <p>從思考「<strong>發生了什麼故事？</strong>」轉變為提問「<strong>電影選擇了什麼方式來呈現這個故事？</strong>」</p>
+          </div>
+        </div>
+        <div class="teaching-focus">
+          <strong>教學重點：</strong>調整觀影心態，意識到銀幕上的每一項視覺與聽覺呈現，都是創作者經過安排與選擇的結果。
+        </div>
+      </div>
+
+      <div class="visual-stage">
+        <div class="compare-diagram">
+          <div class="mode-box">
+            <div class="mode-icon">👁️</div>
+            <div>
+              <strong style="color: var(--text-primary); font-size: 0.95rem;">眼睛直視銀幕</strong>
+              <p style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 3px;">沉浸劇情 → 接收「發生了什麼事」</p>
+            </div>
+          </div>
+          <div class="shift-arrow">▼ 觀影視角切換 ▼</div>
+          <div class="mode-box active-mode">
+            <div class="mode-icon">🎞️</div>
+            <div>
+              <strong style="color: var(--accent-gold); font-size: 0.95rem;">透過鏡頭與元件解構畫面</strong>
+              <p style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 3px;">拆解攝影、場面、聲音、剪輯 → 理解「如何被呈現」</p>
+            </div>
+          </div>
+        </div>
+        <div class="visual-caption">圖解：從「故事接收者」轉變為「語言觀察者」</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: 電影分析的基本概念 -->
+  <section class="slide" data-title="電影分析的基本概念：三大構成核心">
+    <div class="slide-kicker">02 / THREE CORE PILLARS</div>
+    <h2 class="slide-title">電影分析的基本概念：三大構成核心</h2>
+    <div class="two-col">
+      <div>
+        <div class="info-list">
+          <div class="info-card">
+            <h3>視覺影像（Visuals）</h3>
+            <p>透過攝影角度、光線明暗、構圖與場面調度，建立空間氛圍與人物關係。</p>
+          </div>
+          <div class="info-card cyan">
+            <h3>聽覺聲音（Sound）</h3>
+            <p>包含角色對白、環境聲、物件音效與配樂，補充畫面外的資訊與情緒張力。</p>
+          </div>
+          <div class="info-card coral">
+            <h3>敘事結構（Narrative）</h3>
+            <p>決定故事資訊如何被組織、安排順序，以及經由誰的視角呈現給觀眾。</p>
+          </div>
+        </div>
+        <div class="teaching-focus">
+          <strong>教學重點：</strong>電影的整體意義並非單一要素產生，而是由「影像、聲音、敘事」三大維度共同建構而成的立體網格。
+        </div>
+      </div>
+
+      <div class="visual-stage">
+        <div class="venn-container" aria-label="影像、聲音、敘事交集文氏圖">
+          <div class="venn-circle venn-v">視覺影像<br><span style="font-size:0.72rem;font-weight:400;">攝影・場面・光影</span></div>
+          <div class="venn-circle venn-s">聽覺聲音<br><span style="font-size:0.72rem;font-weight:400;">對白・音效・配樂</span></div>
+          <div class="venn-circle venn-n">敘事結構<br><span style="font-size:0.72rem;font-weight:400;">情節・視角・節奏</span></div>
+          <div class="venn-center">電影意義</div>
+        </div>
+        <div class="visual-caption">三環相扣示意：三大維度交織出完整的銀幕意義</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: 電影攝影與鏡頭語言 -->
+  <section class="slide" data-title="電影攝影與鏡頭語言（Cinematography）">
+    <div class="slide-kicker">03 / CINEMATOGRAPHY</div>
+    <h2 class="slide-title">電影攝影與鏡頭語言（Cinematography）</h2>
+    <div class="two-col">
+      <div>
+        <div class="info-list">
+          <div class="info-card">
+            <h3>景別（Shot Size）</h3>
+            <p>遠景、中景、近景與特寫，決定畫面呈現人物細節或環境全貌的尺度。</p>
+          </div>
+          <div class="info-card cyan">
+            <h3>角度與運鏡（Angle &amp; Movement）</h3>
+            <p>平視、俯視、仰視，搭配推、拉、搖、移與跟拍，創造觀看位置的動態變化。</p>
+          </div>
+          <div class="info-card">
+            <h3>光線與色彩（Lighting &amp; Color）</h3>
+            <p>亮度、陰影與色調飽和度塑造視覺氣氛與象徵。</p>
+            <span class="case-badge">案例：《教父》運用低亮度與陰影呼應人物權力與秘密</span>
+          </div>
+        </div>
+        <div class="teaching-focus">
+          <strong>教學重點：</strong>觀察攝影機的位置、移動軌跡與光影分布，如何引導觀眾注意力並建立情境情緒。
+        </div>
+      </div>
+
+      <div class="visual-stage">
+        <div style="width:100%; font-size:0.76rem; color:var(--text-secondary); margin-bottom:8px; text-align:left;">景別尺度演變（遠景 → 特寫）：</div>
+        <div class="shot-scale-grid">
+          <div class="shot-frame"><span class="tag">遠景 LS</span><div class="fig-ls"></div></div>
+          <div class="shot-frame"><span class="tag">中景 MS</span><div class="fig-ms"></div></div>
+          <div class="shot-frame"><span class="tag">近景 MCU</span><div class="fig-mcu"></div></div>
+          <div class="shot-frame"><span class="tag">特寫 CU</span><div class="fig-cu"></div></div>
+        </div>
+        <div style="width:100%; font-size:0.76rem; color:var(--text-secondary); margin-bottom:8px; text-align:left;">光影明暗氛圍對比：</div>
+        <div class="lighting-bar">
+          <div class="light-card light-high">
+            <strong>高明度（High-Key）</strong><br>
+            <span style="font-size:0.72rem; opacity:0.85;">光線均勻明亮、陰影少，常呈現開放明朗氛圍</span>
+          </div>
+          <div class="light-card light-low">
+            <strong>低明度（Low-Key）</strong><br>
+            <span style="font-size:0.72rem; opacity:0.9;">強陰影與暗部對比，營造神祕、壓抑或權力感</span>
+          </div>
+        </div>
+        <div class="visual-caption">鏡頭景別尺度與光影反差示意</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: 場面調度 -->
+  <section class="slide" data-title="場面調度（Mise-en-scène）">
+    <div class="slide-kicker">04 / MISE-EN-SCÈNE</div>
+    <h2 class="slide-title">場面調度（Mise-en-scène）</h2>
+    <div class="two-col">
+      <div>
+        <div class="info-list">
+          <div class="info-card">
+            <h3>概念核心</h3>
+            <p>關注影像畫框之內「<strong>哪些東西被放在畫面裡，以及如何安排</strong>」。</p>
+          </div>
+          <div class="info-card cyan">
+            <h3>六大核心元素</h3>
+            <p><strong>場景空間、道具物件、服裝妝髮、人物調度（位置與移動距離）、光線、構圖</strong>。</p>
+          </div>
+          <div class="info-card">
+            <h3>視覺風格案例</h3>
+            <p>透過高度精準的色彩配置、對稱構圖與場景細節，建構獨特的銀幕世界觀。</p>
+            <span class="case-badge">案例：《歡迎來到布達佩斯大飯店》的對稱構圖與色彩設計</span>
+          </div>
+        </div>
+        <div class="teaching-focus">
+          <strong>教學重點：</strong>辨識畫面中的物件安排、服裝質感與人物空間距離，如何無聲地反映角色關係與主題暗示。
+        </div>
+      </div>
+
+      <div class="visual-stage">
+        <div class="mise-frame" aria-label="對稱九宮格場面調度示意圖">
+          <div class="grid-line-v1"></div>
+          <div class="grid-line-v2"></div>
+          <div class="grid-line-h1"></div>
+          <div class="grid-line-h2"></div>
+          <div class="center-axis"></div>
+          <div class="mise-prop">關鍵道具 / 視覺焦點</div>
+          <div class="mise-actor actor-a">角色 A</div>
+          <div class="distance-line">空間距離</div>
+          <div class="mise-actor actor-b">角色 B</div>
+        </div>
+        <div class="visual-caption">對稱九宮格構圖：標示人物站位（Blocking）、道具與留白關係</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: 電影剪輯與蒙太奇 -->
+  <section class="slide" data-title="電影剪輯與蒙太奇（Editing & Montage）">
+    <div class="slide-kicker">05 / EDITING &amp; MONTAGE</div>
+    <h2 class="slide-title">電影剪輯與蒙太奇（Editing &amp; Montage）</h2>
+    <div class="two-col">
+      <div>
+        <div class="info-list">
+          <div class="info-card">
+            <h3>剪輯功能</h3>
+            <p>透過選擇、排列與連接鏡頭，建構電影的時間感、空間感、敘事節奏與意義。</p>
+          </div>
+          <div class="info-card cyan">
+            <h3>連續性剪輯（Continuity Editing）</h3>
+            <p>維持空間與動作連貫順暢，常用 <strong>180 度規則、正反打、動作匹配與視線匹配</strong>。</p>
+          </div>
+          <div class="info-card coral">
+            <h3>蒙太奇與轉場（Montage &amp; Transitions）</h3>
+            <p>透過鏡頭並置創造新聯想，或運用跳接與交叉剪輯改變節奏。</p>
+            <span class="case-badge">案例：《波坦金戰艦》透過蒙太奇並置強化情緒與觀念</span>
+          </div>
+        </div>
+        <div class="teaching-focus">
+          <strong>教學重點：</strong>理解剪輯如何掌控觀影節奏，並透過兩個鏡頭的組合創造出單一鏡頭所沒有的新意義。
+        </div>
+      </div>
+
+      <div class="visual-stage">
+        <div class="axis-diagram">
+          <div class="axis-line"></div>
+          <div class="axis-label">180° 動作軸線</div>
+          <div class="char-dot char-1">甲</div>
+          <div class="char-dot char-2">乙</div>
+          <div class="cam-safe" style="left: 24%;">📷 機位 1（同側安全區）</div>
+          <div class="cam-safe" style="right: 18%;">📷 機位 2</div>
+        </div>
+        <div class="kuleshov-row">
+          <div class="k-box">鏡頭 A<br><span style="color:var(--text-secondary);font-size:0.7rem;">獨立畫面</span></div>
+          <div style="color:var(--accent-gold);font-weight:700;">+</div>
+          <div class="k-box">鏡頭 B<br><span style="color:var(--text-secondary);font-size:0.7rem;">並置鏡頭</span></div>
+          <div style="color:var(--accent-gold);font-weight:700;">=</div>
+          <div class="k-box result">新意義 C<br><span style="font-size:0.7rem;font-weight:400;">觀眾產生的新聯想</span></div>
+        </div>
+        <div class="visual-caption">上：180 度軸線空間規則 ／ 下：鏡頭並置產生新意義</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: 電影聲音與音效 -->
+  <section class="slide" data-title="電影聲音與音效（Film Sound）">
+    <div class="slide-kicker">06 / FILM SOUND</div>
+    <h2 class="slide-title">電影聲音與音效（Film Sound）</h2>
+    <div class="two-col">
+      <div>
+        <div class="info-list">
+          <div class="info-card">
+            <h3>四大聲音來源</h3>
+            <p><strong>角色對白、環境聲、物件音效</strong>與<strong>配樂</strong>，共同構成電影的聽覺層次。</p>
+          </div>
+          <div class="info-card cyan">
+            <h3>畫內音 vs. 畫外音</h3>
+            <p><strong>畫內音（Diegetic）</strong>：故事世界中角色聽得到；<strong>非畫內音（Non-diegetic）</strong>：如旁白或背景配樂。</p>
+          </div>
+          <div class="info-card coral">
+            <h3>聲音技巧與效果</h3>
+            <p>運用<strong>聲音橋</strong>跨場景連接，或以<strong>靜默</strong>營造高度張力與注意力。</p>
+            <span class="case-badge">案例：《驚魂記》音樂音效引導情緒；《夜》環境聲結合城市空間</span>
+          </div>
+        </div>
+        <div class="teaching-focus">
+          <strong>教學重點：</strong>掌握聲音與影像的同步、互補或反差關係，學會用耳朵「聽」出畫面之外的訊息。
+        </div>
+      </div>
+
+      <div class="visual-stage">
+        <div class="timeline-stack">
+          <div class="track-row">
+            <div class="track-header"><span>🎬 影像軌（Visual Track）</span><span>場景 A → 場景 B</span></div>
+            <div class="track-bar">
+              <div class="seg" style="width:52%; background:#7a869a;">場景 A 畫面</div>
+              <div class="seg" style="width:48%; background:#9aa5b8;">場景 B 畫面</div>
+            </div>
+          </div>
+          <div class="track-row">
+            <div class="track-header"><span>🔊 畫內音（Diegetic）</span><span>對白・環境聲・物件聲</span></div>
+            <div class="track-bar">
+              <div class="seg" style="width:40%; background:var(--accent-cyan);">角色對白</div>
+              <div class="seg" style="width:24%; background:var(--accent-gold);">聲音橋跨越</div>
+              <div class="seg" style="width:36%; background:var(--accent-cyan);">城市環境聲</div>
+            </div>
+          </div>
+          <div class="track-row">
+            <div class="track-header"><span>🎻 非畫內音（Non-diegetic）</span><span>配樂與靜默反差</span></div>
+            <div class="track-bar">
+              <div class="seg" style="width:65%; background:var(--accent-coral);">戲劇配樂鋪陳</div>
+              <div class="seg" style="width:35%; background:#1f2430; color:var(--text-secondary); border:1px dashed var(--text-muted);">突然靜默（張力）</div>
+            </div>
+          </div>
+        </div>
+        <div class="visual-caption">聲軌與影軌並行時間軸：畫內音、聲音橋與靜默對照</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: 電影敘事與對白 -->
+  <section class="slide" data-title="電影敘事與對白（Film Narrative & Dialogue）">
+    <div class="slide-kicker">07 / NARRATIVE &amp; DIALOGUE</div>
+    <h2 class="slide-title">電影敘事與對白（Film Narrative &amp; Dialogue）</h2>
+    <div class="two-col">
+      <div>
+        <div class="info-list">
+          <div class="info-card">
+            <h3>故事（Story）vs. 情節（Plot）</h3>
+            <p><strong>故事</strong>是觀眾推想出的完整因果事件；<strong>情節</strong>是電影實際選擇並安排呈現的段落。</p>
+          </div>
+          <div class="info-card cyan">
+            <h3>敘事形式與視角</h3>
+            <p>包含<strong>線性敘事、非線性（倒敘）、平行敘事</strong>與<strong>多重視角</strong>，控制資訊揭露時機。</p>
+          </div>
+          <div class="info-card">
+            <h3>對白的多重功能</h3>
+            <p>傳達資訊、塑造性格、心理停頓與關係象徵。</p>
+            <span class="case-badge">案例：《愛在黎明破曉時》長篇對話；《青梅竹馬》城市處境與對白連結</span>
+          </div>
+        </div>
+        <div class="teaching-focus">
+          <strong>教學重點：</strong>理解電影如何精確控制觀眾「何時知道什麼資訊」，以及對白字面背後的語氣、停頓與隱含意義。
+        </div>
+      </div>
+
+      <div class="visual-stage">
+        <div class="story-plot-box">
+          <div class="seq-row">
+            <div class="seq-title">
+              <span style="color:var(--accent-cyan);">故事時間軸（Story：自然因果順序）</span>
+              <span style="color:var(--text-muted);">1 → 2 → 3 → 4</span>
+            </div>
+            <div class="nodes">
+              <div class="node linear">1. 起因</div>
+              <span>→</span>
+              <div class="node linear">2. 轉折</div>
+              <span>→</span>
+              <div class="node linear">3. 衝突</div>
+              <span>→</span>
+              <div class="node linear">4. 結局</div>
+            </div>
+          </div>
+
+          <div class="seq-row">
+            <div class="seq-title">
+              <span style="color:var(--accent-coral);">情節編排順序（Plot：電影實際呈現）</span>
+              <span style="color:var(--text-muted);">含倒敘重組</span>
+            </div>
+            <div class="nodes">
+              <div class="node">3. 衝突開場</div>
+              <span>→</span>
+              <div class="node flashback">1. 倒敘起因</div>
+              <span>→</span>
+              <div class="node flashback">2. 倒敘轉折</div>
+              <span>→</span>
+              <div class="node">4. 結局揭曉</div>
+            </div>
+          </div>
+        </div>
+        <div class="visual-caption">故事自然時序與情節剪裁順序對比流向圖</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: 綜合分析 -->
+  <section class="slide" data-title="綜合分析：跨元素的交織與互動">
+    <div class="slide-kicker">08 / HOLISTIC SYNTHESIS</div>
+    <h2 class="slide-title">綜合分析：跨元素的交織與互動</h2>
+    <div class="two-col">
+      <div>
+        <div class="info-list">
+          <div class="info-card">
+            <h3>元素互動機制</h3>
+            <p>電影意義很少來自單一元素，而是由視覺、聲音與剪輯層層疊加而成。</p>
+          </div>
+          <div class="info-card cyan">
+            <h3>聲影關係分析</h3>
+            <p>觀察聲音與影像是<strong>同步強化</strong>情緒，還是刻意形成<strong>矛盾反差</strong>。</p>
+          </div>
+          <div class="info-card coral">
+            <h3>場面、剪輯與對白協同</h3>
+            <p>場面內的人物距離呼應正反打剪輯頻率；對白的停頓配合特寫鏡頭或聲畫轉換傳遞心理波動。</p>
+          </div>
+        </div>
+        <div class="teaching-focus">
+          <strong>教學重點：</strong>培養將「攝影、場面、剪輯、聲音、敘事」整合在一起看待的系統性分析視角。
+        </div>
+      </div>
+
+      <div class="visual-stage">
+        <div class="hub-grid">
+          <div class="hub-node" style="border-top: 2px solid var(--accent-gold);">
+            📷 攝影與場面
+            <span>景別、光影、空間距離</span>
+          </div>
+          <div class="hub-node" style="border-top: 2px solid var(--accent-cyan);">
+            ✂️ 剪輯節奏
+            <span>正反打頻率、鏡頭並置</span>
+          </div>
+          <div class="hub-core-banner">
+            ✦ 主題與角色深度理解 ✦
+          </div>
+          <div class="hub-node" style="border-bottom: 2px solid var(--accent-coral);">
+            🔊 聲音層次
+            <span>聲畫同步或反差、靜默</span>
+          </div>
+          <div class="hub-node" style="border-bottom: 2px solid var(--accent-emerald);">
+            📖 敘事與對白
+            <span>視角控制、語氣與停頓</span>
+          </div>
+        </div>
+        <div class="visual-caption">五大電影語言元素交織指向核心主題與角色理解</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: 實際分析練習 -->
+  <section class="slide" data-title="初學者實戰練習：單一片段的 5 步觀察法">
+    <div class="slide-kicker">09 / HANDS-ON PRACTICE</div>
+    <h2 class="slide-title">初學者實戰練習：單一片段的 5 步觀察法</h2>
+    <p style="font-size:0.92rem; color:var(--text-secondary); margin-bottom:14px;">
+      任選一段 1 至 3 分鐘的電影片段，點擊下方檢核卡片逐一完成觀察練習：
+    </p>
+
+    <div class="checklist-grid" id="practiceChecklist">
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="checkbox-box">✓</div>
+        <div class="check-content">
+          <h4>第 1 步：攝影（Cinematography）</h4>
+          <p>這段落用了什麼景別與拍攝角度？畫面光線偏暗還是偏亮？</p>
+        </div>
+      </div>
+
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="checkbox-box">✓</div>
+        <div class="check-content">
+          <h4>第 2 步：場面（Mise-en-scène）</h4>
+          <p>場景中有哪些關鍵道具？人物之間的空間距離與動向為何？</p>
+        </div>
+      </div>
+
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="checkbox-box">✓</div>
+        <div class="check-content">
+          <h4>第 3 步：剪輯（Editing）</h4>
+          <p>鏡頭切換是流暢的連續性剪輯，還是節奏突兀的跳接？</p>
+        </div>
+      </div>
+
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="checkbox-box">✓</div>
+        <div class="check-content">
+          <h4>第 4 步：聲音（Sound）</h4>
+          <p>聽到的聲音來自畫內還是畫外？配樂或靜默在何時進出？</p>
+        </div>
+      </div>
+
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="checkbox-box">✓</div>
+        <div class="check-content">
+          <h4>第 5 步：敘事（Narrative）</h4>
+          <p>對白傳達了字面之外的什麼訊息？此刻觀眾獲得了誰的視角？</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="practice-status-bar">
+      <span id="checkCounter" style="color: var(--accent-gold); font-weight: 600;">已完成觀察步驟：0 / 5</span>
+      <button class="icon-btn" onclick="resetChecklist()">重置檢核表</button>
+    </div>
+  </section>
+
+  <!-- SLIDE 11: 結語與參考資料 -->
+  <section class="slide" data-title="結語：建立專屬於你的電影觀看方法">
+    <div class="slide-kicker">10 / CONCLUSION &amp; REFERENCES</div>
+    <h2 class="slide-title">結語：建立專屬於你的電影觀看方法</h2>
+    <div class="two-col">
+      <div>
+        <div class="info-list">
+          <div class="info-card">
+            <h3>從看熱鬧到看門道</h3>
+            <p>掌握電影語言，讓我們不只讀懂劇情，更能體會視覺與聽覺的選擇藝術。</p>
+          </div>
+          <div class="info-card coral">
+            <h3>避免僵化公式</h3>
+            <p>切勿將單一技巧直接等同於固定意義（例如：低亮度光影不一定只代表邪惡，必須放回整體脈絡判斷）。</p>
+          </div>
+          <div class="info-card cyan">
+            <h3>持續觀察與享受</h3>
+            <p>帶著好奇心向畫面發問，享受電影語言帶來的豐富細節與觀影樂趣。</p>
+          </div>
+        </div>
+
+        <div class="ref-panel">
+          <h4>參考資料（依據課程 Wiki 知識文章）</h4>
+          <div class="ref-tags">
+            <span class="ref-tag">01_cinematography.md</span>
+            <span class="ref-tag">02_mise_en_scene.md</span>
+            <span class="ref-tag">03_editing_montage.md</span>
+            <span class="ref-tag">04_film_sound.md</span>
+            <span class="ref-tag">05_narrative_dialogue.md</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="visual-stage">
+        <div class="beam-visual">
+          <div class="projector-box">LENS</div>
+          <div class="light-cone"></div>
+          <div class="cone-words">
+            <span>✦ 觀察鏡頭與光影選擇</span>
+            <span>✦ 聆聽畫內與畫外聲響</span>
+            <span>✦ 拆解剪輯與敘事節奏</span>
+            <span>✦ 形成個人審美與解析力</span>
+          </div>
+        </div>
+        <div class="visual-caption">光束穿過攝影機鏡頭投向開放視野：開啟新的觀影旅程</div>
+        <button class="icon-btn" style="margin-top: 16px;" onclick="goToSlide(0)">↺ 重新瀏覽簡報</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Bottom Navigation -->
+<footer class="bottom-nav">
+  <div class="nav-group">
+    <button class="nav-btn" id="prevBtn" onclick="prevSlide()">← 上一頁</button>
+    <button class="nav-btn" id="nextBtn" onclick="nextSlide()">下一頁 →</button>
+  </div>
+  <div class="page-indicator">
+    <span id="currentPage">1</span> / <span id="totalPages">11</span>
+  </div>
+  <div class="hint-desktop" style="font-size: 0.78rem; color: var(--text-muted);">
+    支援鍵盤 ← → 方向鍵翻頁
+  </div>
+</footer>
+
+<!-- Table of Contents Modal -->
+<div class="drawer-backdrop" id="tocBackdrop" onclick="if(event.target===this) toggleToc(false)">
+  <div class="drawer-modal">
+    <div class="drawer-header">
+      <h3 style="font-family: var(--font-serif); color: var(--accent-gold);">課程簡報目錄（共 11 張）</h3>
+      <button class="icon-btn" onclick="toggleToc(false)">✕ 關閉</button>
+    </div>
+    <div class="toc-list" id="tocList"></div>
+  </div>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const totalSlides = slides.length;
+  let currentIndex = 0;
+
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const currentPageEl = document.getElementById('currentPage');
+  const totalPagesEl = document.getElementById('totalPages');
+  const progressFill = document.getElementById('progressFill');
+  const tocBackdrop = document.getElementById('tocBackdrop');
+  const tocList = document.getElementById('tocList');
+
+  totalPagesEl.textContent = totalSlides;
+
+  // Build Table of Contents
+  slides.forEach((slide, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'toc-item';
+    btn.innerHTML = `<span class="toc-num">${String(idx + 1).padStart(2, '0')}</span><span>${slide.dataset.title}</span>`;
+    btn.onclick = () => {
+      goToSlide(idx);
+      toggleToc(false);
+    };
+    tocList.appendChild(btn);
+  });
+
+  function updateUI() {
+    slides.forEach((slide, idx) => {
+      slide.classList.toggle('active', idx === currentIndex);
+    });
+
+    currentPageEl.textContent = currentIndex + 1;
+    prevBtn.disabled = currentIndex === 0;
+    nextBtn.disabled = currentIndex === totalSlides - 1;
+
+    const percent = ((currentIndex + 1) / totalSlides) * 100;
+    progressFill.style.width = `${percent}%`;
+
+    const tocItems = tocList.querySelectorAll('.toc-item');
+    tocItems.forEach((item, idx) => {
+      item.classList.toggle('current', idx === currentIndex);
+    });
+  }
+
+  function goToSlide(index) {
+    if (index >= 0 && index < totalSlides) {
+      currentIndex = index;
+      slides[currentIndex].scrollTop = 0;
+      updateUI();
+    }
+  }
+
+  function nextSlide() {
+    if (currentIndex < totalSlides - 1) {
+      goToSlide(currentIndex + 1);
+    }
+  }
+
+  function prevSlide() {
+    if (currentIndex > 0) {
+      goToSlide(currentIndex - 1);
+    }
+  }
+
+  function toggleToc(open) {
+    tocBackdrop.classList.toggle('open', open);
+  }
+
+  // Keyboard Navigation
+  document.addEventListener('keydown', (e) => {
+    if (tocBackdrop.classList.contains('open')) {
+      if (e.key === 'Escape') toggleToc(false);
+      return;
+    }
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+      nextSlide();
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      prevSlide();
+    }
+  });
+
+  // Touch Swipe Support for Mobile
+  let touchStartX = 0;
+  let touchStartY = 0;
+  const viewport = document.getElementById('deckViewport');
+
+  viewport.addEventListener('touchstart', (e) => {
+    touchStartX = e.changedTouches[0].screenX;
+    touchStartY = e.changedTouches[0].screenY;
+  }, { passive: true });
+
+  viewport.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].screenX - touchStartX;
+    const dy = e.changedTouches[0].screenY - touchStartY;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      if (dx < 0) nextSlide();
+      else prevSlide();
+    }
+  }, { passive: true });
+
+  // Interactive Checklist Logic (Slide 10)
+  function toggleCheck(el) {
+    el.classList.toggle('checked');
+    updateCheckCount();
+  }
+
+  function updateCheckCount() {
+    const checked = document.querySelectorAll('#practiceChecklist .check-item.checked').length;
+    const counter = document.getElementById('checkCounter');
+    counter.textContent = checked === 5
+      ? '已完成觀察步驟：5 / 5（太棒了！你已完成一次完整的片段分析）'
+      : `已完成觀察步驟：${checked} / 5`;
+  }
+
+  function resetChecklist() {
+    document.querySelectorAll('#practiceChecklist .check-item').forEach(item => {
+      item.classList.remove('checked');
+    });
+    updateCheckCount();
+  }
+
+  updateUI();
+</script>
+</body>
+</html>
